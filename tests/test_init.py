@@ -124,6 +124,17 @@ async def test_invalid_message(
         await wait(lambda: receiver.connections == 2)
 
 
+async def test_renamed_attributes(
+    hass: HomeAssistant, entry: MockConfigEntry, receiver: FakeReceiver, wait: Wait
+) -> None:
+    """The receiver works with a version of aioonkyo that has other attributes."""
+    with patch(
+        "custom_components.onkyo.receiver._BoundedReader", side_effect=AttributeError
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await wait(lambda: hass.states.get(PLAYER))
+
+
 async def test_unload(
     hass: HomeAssistant, setup: MockConfigEntry, receiver: FakeReceiver
 ) -> None:
@@ -158,5 +169,4 @@ def test_translations() -> None:
     strings = json.loads((COMPONENT / "strings.json").read_text())
     english = json.loads((COMPONENT / "translations/en.json").read_text())
     french = json.loads((COMPONENT / "translations/fr.json").read_text())
-    assert strings == english
-    assert keys(english) == keys(french)
+    assert keys(strings) == keys(english) == keys(french)

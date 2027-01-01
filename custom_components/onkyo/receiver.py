@@ -75,9 +75,14 @@ class _BoundedReader:
 
 def _protect_connection(receiver: Receiver) -> None:
     """Make an unusable connection fail, so that it is opened again."""
-    # aioonkyo has no public access to the reader and the socket.
-    receiver._reader = _BoundedReader(receiver._reader)
-    sock = receiver._writer.get_extra_info("socket")
+    # aioonkyo has no public access to the reader and the socket, and Home Assistant
+    # chooses its version: a receiver must still work if they are renamed.
+    try:
+        receiver._reader = _BoundedReader(receiver._reader)
+        sock = receiver._writer.get_extra_info("socket")
+    except AttributeError:
+        _LOGGER.warning("This version of aioonkyo does not limit the messages")
+        return
     if sock is None:
         return
     try:
