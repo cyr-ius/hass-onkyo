@@ -11,7 +11,7 @@
       "unknown": "Unexpected error"
     },
     "error": {
-      "cannot_connect": "No receiver answered at this address"
+      "cannot_connect": "[%key:component::onkyo::config::abort::cannot_connect%]"
     },
     "step": {
       "user": {
@@ -60,14 +60,14 @@
     "step": {
       "init": {
         "data": {
-          "volume_resolution": "Volume steps of the receiver",
-          "max_volume": "Maximum volume limit (%)",
-          "input_sources": "Sources",
-          "listening_modes": "Sound modes"
+          "volume_resolution": "[%key:component::onkyo::config::step::configure_receiver::data::volume_resolution%]",
+          "max_volume": "[%key:component::onkyo::config::step::configure_receiver::data::max_volume%]",
+          "input_sources": "[%key:component::onkyo::config::step::configure_receiver::data::input_sources%]",
+          "listening_modes": "[%key:component::onkyo::config::step::configure_receiver::data::listening_modes%]"
         },
         "data_description": {
-          "volume_resolution": "Volume value shown by the receiver at its maximum, usually 50, 80, 100 or 200.",
-          "max_volume": "Volume of the receiver when the volume is 100% in Home Assistant.",
+          "volume_resolution": "[%key:component::onkyo::config::step::configure_receiver::data_description::volume_resolution%]",
+          "max_volume": "[%key:component::onkyo::config::step::configure_receiver::data_description::max_volume%]",
           "input_sources": "Sources shown in Home Assistant. The next step lets you rename them.",
           "listening_modes": "Sound modes shown in Home Assistant. The next step lets you rename them."
         }
