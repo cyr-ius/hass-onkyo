@@ -1,0 +1,111 @@
+{
+  "entity": {
+    "number": {
+      "bass": {
+        "default": "mdi:music-clef-bass"
+      },
+      "treble": {
+        "default": "mdi:music-clef-treble"
+      },
+      "zone_bass": {
+        "default": "mdi:music-clef-bass"
+      },
+      "zone_treble": {
+        "default": "mdi:music-clef-treble"
+      },
+      "sleep": {
+        "default": "mdi:power-sleep"
+      }
+    },
+    "select": {
+      "dimmer": {
+        "default": "mdi:brightness-6"
+      }
+    },
+    "switch": {
+      "mute_front_left": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      },
+      "mute_front_right": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      },
+      "mute_center": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      },
+      "mute_surround_left": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      },
+      "mute_surround_right": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      },
+      "mute_surround_back_left": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      },
+      "mute_surround_back_right": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      },
+      "mute_subwoofer": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      },
+      "mute_height_1_left": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      },
+      "mute_height_1_right": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      },
+      "mute_height_2_left": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      },
+      "mute_height_2_right": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      },
+      "mute_subwoofer_2": {
+        "default": "mdi:speaker",
+        "state": {
+          "on": "mdi:speaker-off"
+        }
+      }
+    }
+  },
+  "services": {
+    "select_hdmi_output": {
+      "service": "mdi:video-input-hdmi"
+    }
+  }
+}
