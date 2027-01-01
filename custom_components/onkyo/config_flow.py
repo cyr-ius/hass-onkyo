@@ -74,8 +74,8 @@ def _probe_receiver(host: str) -> str:
     try:
         identifier = receiver.identifier
         model_name = receiver.model_name
-    except (AttributeError, ValueError) as error:
-        # eiscp raises AttributeError when the UDP answer is not a valid ECN reply.
+    except (AssertionError, AttributeError, ValueError) as error:
+        # eiscp raises these errors when the UDP answer is not a valid ECN reply.
         raise ReceiverUnknown from error
     finally:
         receiver.disconnect()

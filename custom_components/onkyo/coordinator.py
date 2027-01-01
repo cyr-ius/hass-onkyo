@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import logging
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import timedelta
 
-from eiscp import eISCP as onkyo_rcv
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from .client import OnkyoClient
 from .const import (
     ATTR_AUDIO_INFORMATION,
     ATTR_PRESET,
@@ -49,7 +51,7 @@ class OnkyoUpdateCoordinator(DataUpdateCoordinator):
         self.sources = config_entry.options[CONF_SOURCES]
         self.receiver_max_volume = config_entry.options[CONF_RECEIVER_MAX_VOLUME]
         self.max_volume = config_entry.options[CONF_MAX_VOLUME]
-        self.receiver = onkyo_rcv(self.config_entry.data[CONF_HOST])
+        self.receiver = OnkyoClient(self.config_entry.data[CONF_HOST])
         # eiscp is blocking and not thread-safe: serialize socket access between
         # the polling job and the commands sent by the entities.
         self._lock = threading.Lock()
@@ -66,14 +68,24 @@ class OnkyoUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug(error)
             raise UpdateFailed from error
 
+    @contextmanager
+    def _connection(self) -> Iterator[None]:
+        """Hold the connection, and close it on error so that it is reopened."""
+        with self._lock:
+            try:
+                yield
+            except Exception:
+                self.receiver.disconnect()
+                raise
+
     def send_command(self, command: str):
         """Send a command to the receiver (blocking I/O, run in executor)."""
-        with self._lock:
+        with self._connection():
             return self.receiver.command(command)
 
     def _fetch_all(self) -> dict:
         """Fetch the state of every zone (blocking I/O, run in executor)."""
-        with self._lock:
+        with self._connection():
             if self.model_name is None:
                 # eiscp's info property does a UDP round trip: keep it off the loop.
                 self.model_name = (self.receiver.info or {}).get("model_name")
