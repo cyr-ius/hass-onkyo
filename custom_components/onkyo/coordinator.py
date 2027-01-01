@@ -1,308 +1,165 @@
-"""onkyo coordinators."""
-
-from __future__ import annotations
+"""Onkyo coordinators."""
 
 import logging
-import threading
-from collections.abc import Iterator
-from contextlib import contextmanager
-from datetime import timedelta
+from datetime import datetime
+from enum import StrEnum
+from typing import TYPE_CHECKING, cast, override
 
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, STATE_OFF, STATE_ON
-from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from aioonkyo import Kind, Status, Zone, command, query, status
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from .client import OnkyoClient
-from .const import (
-    ATTR_AUDIO_INFORMATION,
-    ATTR_PRESET,
-    ATTR_VIDEO_INFORMATION,
-    ATTR_VIDEO_OUT,
-    CONF_MAX_VOLUME,
-    CONF_RECEIVER_MAX_VOLUME,
-    CONF_SOURCES,
-    DOMAIN,
-    TIMEOUT_MESSAGE,
-)
+from .const import DOMAIN, POWER_ON_QUERY_DELAY
+from .receiver import ReceiverManager
+
+if TYPE_CHECKING:
+    from . import OnkyoConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
-SCAN_INTERVAL = timedelta(seconds=10)
+
+class Channel(StrEnum):
+    """Audio channel."""
+
+    FRONT_LEFT = "front_left"
+    FRONT_RIGHT = "front_right"
+    CENTER = "center"
+    SURROUND_LEFT = "surround_left"
+    SURROUND_RIGHT = "surround_right"
+    SURROUND_BACK_LEFT = "surround_back_left"
+    SURROUND_BACK_RIGHT = "surround_back_right"
+    SUBWOOFER = "subwoofer"
+    HEIGHT_1_LEFT = "height_1_left"
+    HEIGHT_1_RIGHT = "height_1_right"
+    HEIGHT_2_LEFT = "height_2_left"
+    HEIGHT_2_RIGHT = "height_2_right"
+    SUBWOOFER_2 = "subwoofer_2"
 
 
-class OnkyoUpdateCoordinator(DataUpdateCoordinator):
-    """DataUpdateCoordinator base class for onkyo."""
+type ChannelMutingData = dict[Channel, status.ChannelMuting.Param]
+type ChannelMutingDesired = dict[Channel, command.ChannelMuting.Param]
+
+
+class ChannelMutingCoordinator(DataUpdateCoordinator[ChannelMutingData]):
+    """Coordinator for channel muting state."""
+
+    config_entry: OnkyoConfigEntry
 
     def __init__(
         self,
         hass: HomeAssistant,
-        config_entry: ConfigEntry,
-        hdmi_out_supported=True,
-        audio_info_supported=True,
-        video_info_supported=True,
+        config_entry: OnkyoConfigEntry,
+        manager: ReceiverManager,
     ) -> None:
-        """Initialize onkyo DataUpdateCoordinator."""
-        self.config_entry = config_entry
-        self.hdmi_out_supported = hdmi_out_supported
-        self.audio_info_supported = audio_info_supported
-        self.video_info_supported = video_info_supported
-        self.sources = config_entry.options[CONF_SOURCES]
-        self.receiver_max_volume = config_entry.options[CONF_RECEIVER_MAX_VOLUME]
-        self.max_volume = config_entry.options[CONF_MAX_VOLUME]
-        self.receiver = OnkyoClient(self.config_entry.data[CONF_HOST])
-        # eiscp is blocking and not thread-safe: serialize socket access between
-        # the polling job and the commands sent by the entities.
-        self._lock = threading.Lock()
-        self._zones: list[str] | None = None
-        # The config flow stores the receiver identifier as the entry unique_id.
-        self.identifier: str = config_entry.unique_id or config_entry.entry_id
-        self.model_name: str | None = None
-        super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=SCAN_INTERVAL)
+        """Initialize the coordinator."""
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=config_entry,
+            name="onkyo_channel_muting",
+            update_interval=None,
+        )
 
-    async def _async_update_data(self) -> dict:
-        try:
-            return await self.hass.async_add_executor_job(self._fetch_all)
-        except Exception as error:
-            _LOGGER.debug(error)
-            raise UpdateFailed from error
+        self.manager = manager
 
-    @contextmanager
-    def _connection(self) -> Iterator[None]:
-        """Hold the connection, and close it on error so that it is reopened."""
-        with self._lock:
-            try:
-                yield
-            except Exception:
-                self.receiver.disconnect()
-                raise
+        self.data: ChannelMutingData = {}
+        self._desired: ChannelMutingDesired = {}
 
-    def send_command(self, command: str):
-        """Send a command to the receiver (blocking I/O, run in executor)."""
-        with self._connection():
-            return self.receiver.command(command)
+        self._entities_added = False
 
-    def _fetch_all(self) -> dict:
-        """Fetch the state of every zone (blocking I/O, run in executor)."""
-        with self._connection():
-            if self.model_name is None:
-                # eiscp's info property does a UDP round trip: keep it off the loop.
-                self.model_name = (self.receiver.info or {}).get("model_name")
-            data = {"main": self._fetch_data()}
-            if self._zones is None:
-                self._zones = self._determine_zones(self.receiver)
-            for zone in self._zones:
-                data[zone] = self._fetch_data_zone(zone)
-            return data
+        self._query_state_unsub: CALLBACK_TYPE | None = None
 
-    def _fetch_data(self) -> dict:
-        """Fetch main zone data."""
-        data = {}
-        attributes = {}
+        manager.callbacks.connect.append(self._connect_callback)
+        manager.callbacks.disconnect.append(self._disconnect_callback)
+        manager.callbacks.update.append(self._update_callback)
 
-        status = self.receiver.command("system-power query")
-        if not status:
-            return data
-        if status[1] == "on":
-            data.update({"pwstate": STATE_ON})
+        config_entry.async_on_unload(self._cancel_pending)
+
+    async def _connect_callback(self, _reconnect: bool) -> None:
+        """Receiver (re)connected."""
+        await self.manager.write(query.ChannelMuting())
+
+    async def _disconnect_callback(self) -> None:
+        """Receiver disconnected."""
+        self._cancel_pending()
+        self.async_set_updated_data(self.data)
+
+    def _cancel_pending(self) -> None:
+        """Cancel the pending work."""
+        if self._query_state_unsub is not None:
+            self._query_state_unsub()
+            self._query_state_unsub = None
+
+    async def _query_state(self) -> None:
+        """Query the receiver for all the info, that we care about."""
+        await self.manager.write(query.ChannelMuting())
+
+    def _query_state_delayed(self, delay: float) -> None:
+        """Query the state after a delay, restarting any pending delay."""
+        if self._query_state_unsub is not None:
+            self._query_state_unsub()
+            self._query_state_unsub = None
+
+        async def coro(_now: datetime) -> None:
+            self._query_state_unsub = None
+            await self._query_state()
+
+        self._query_state_unsub = async_call_later(self.hass, delay, coro)
+
+    @override
+    async def _async_update_data(self) -> ChannelMutingData:
+        """Respond to a data update request."""
+        await self._query_state()
+        return self.data
+
+    async def async_send_command(
+        self, channel: Channel, param: command.ChannelMuting.Param
+    ) -> None:
+        """Send muting command for a channel."""
+        self._desired[channel] = param
+        message_data: ChannelMutingDesired = self.data | self._desired
+        message = command.ChannelMuting(**message_data)
+        await self.manager.write(message)
+
+    async def _update_callback(self, message: Status) -> None:
+        """New message from the receiver."""
+        match message:
+            case status.NotAvailable(kind=Kind.CHANNEL_MUTING):
+                not_available = True
+            case status.ChannelMuting():
+                not_available = False
+            case status.Power(zone=Zone.MAIN, param=status.Power.Param.ON):
+                self._query_state_delayed(POWER_ON_QUERY_DELAY)
+                return
+            case _:
+                return
+
+        if not self._entities_added:
+            _LOGGER.debug(
+                "Discovered %s on %s (%s)",
+                self.name,
+                self.manager.info.model_name,
+                self.manager.info.host,
+            )
+            self._entities_added = True
+            async_dispatcher_send(
+                self.hass,
+                f"{DOMAIN}_{self.config_entry.entry_id}_channel_muting",
+                self,
+            )
+
+        if not_available:
+            self.data.clear()
+            self._desired.clear()
+            self.async_set_updated_data(self.data)
         else:
-            data.update({"pwstate": STATE_OFF, "attributes": attributes})
-            return data
-
-        volume_raw = self.receiver.command("volume query")
-        mute_raw = self.receiver.command("audio-muting query")
-        current_source_raw = self.receiver.command("input-selector query")
-        preset_raw = self.receiver.command("preset query")
-        listening_mode_raw = self.receiver.command("listening-mode query")
-        # If the following command is sent to a device with only one HDMI out,
-        # the display shows 'Not Available'.
-        # We avoid this by checking if HDMI out is supported
-        if listening_mode_raw:
-            sound_mode = self._parse_onkyo_payload(listening_mode_raw)[-1]
-            data.update({"sound_mode": sound_mode})
-
-        if self.hdmi_out_supported:
-            hdmi_out_raw = self.receiver.command("hdmi-output-selector query")
-        else:
-            hdmi_out_raw = []
-
-        if self.audio_info_supported:
-            audio_information_raw = self.receiver.command("audio-information query")
-            info_audio = self._parse_audio_information(audio_information_raw)
-            attributes.update(info_audio)
-        if self.video_info_supported:
-            video_information_raw = self.receiver.command("video-information query")
-            info_video = self._parse_video_information(video_information_raw)
-            attributes.update(info_video)
-        if not (volume_raw and mute_raw and current_source_raw):
-            return data
-
-        sources = self._parse_onkyo_payload(current_source_raw)
-        for source in sources:
-            if source in self.sources:
-                current_source = self.sources[source]
-                break
-            current_source = "_".join(sources)
-
-        data.update({"current_source": current_source})
-
-        if preset_raw and current_source.lower() == "radio":
-            attributes[ATTR_PRESET] = preset_raw[1]
-        elif ATTR_PRESET in attributes:
-            del attributes[ATTR_PRESET]
-
-        muted = bool(mute_raw[1] == "on")
-        data.update({"muted": muted})
-
-        # AMP_VOL/MAX_RECEIVER_VOL*(MAX_VOL/100)
-        volume = volume_raw[1] / (self.receiver_max_volume * self.max_volume / 100)
-        data.update({"volume": volume})
-
-        if not hdmi_out_raw:
-            return data
-
-        attributes[ATTR_VIDEO_OUT] = ",".join(hdmi_out_raw[1])
-        if hdmi_out_raw[1] == "N/A":
-            data.update({"hdmi_out_supported": False})
-
-        data.update({"attributes": attributes})
-
-        return data
-
-    def _fetch_data_zone(self, zone) -> dict:
-        """Fetch data zone."""
-        data = {}
-        attributes = {}
-
-        status = self.receiver.command(f"{zone}.power=query")
-        if not status:
-            return data
-        if status[1] == "on":
-            data.update({"pwstate": STATE_ON})
-        else:
-            data.update({"pwstate": STATE_OFF, "attributes": attributes})
-            return data
-
-        volume_raw = self.receiver.command(f"{zone}.volume=query")
-        mute_raw = self.receiver.command(f"{zone}.muting=query")
-        current_source_raw = self.receiver.command(f"{zone}.selector=query")
-        preset_raw = self.receiver.command(f"{zone}.preset=query")
-        # If we received a source value, but not a volume value
-        # it's likely this zone permanently does not support volume.
-        if current_source_raw and not volume_raw:
-            supports_volume = False
-
-        if not (volume_raw and mute_raw and current_source_raw):
-            return data
-
-        # It's possible for some players to have zones set to HDMI with
-        # no sound control. In this case, the string `N/A` is returned.
-        supports_volume = isinstance(volume_raw[1], (float, int))
-
-        # eiscp can return string or tuple. Make everything tuples.
-        if isinstance(current_source_raw[1], str):
-            current_source_tuples = (current_source_raw[0], (current_source_raw[1],))
-        else:
-            current_source_tuples = current_source_raw
-
-        for source in current_source_tuples[1]:
-            if source in self.sources:
-                current_source = self.sources[source]
-                break
-            current_source = "_".join(current_source_tuples[1])
-
-        data.update({"current_source": current_source})
-
-        muted = bool(mute_raw[1] == "on")
-        data.update({"muted": muted})
-
-        if preset_raw and current_source.lower() == "radio":
-            attributes[ATTR_PRESET] = preset_raw[1]
-        elif ATTR_PRESET in attributes:
-            del attributes[ATTR_PRESET]
-
-        if supports_volume:
-            # AMP_VOL/MAX_RECEIVER_VOL*(MAX_VOL/100)
-            volume = volume_raw[1] / self.receiver_max_volume * (self.max_volume / 100)
-            data.update({"volume": volume})
-
-        data.update({"attributes": attributes})
-        return data
-
-    def _parse_onkyo_payload(self, payload):
-        """Parse a payload returned from the eiscp library."""
-        if isinstance(payload, bool):
-            # command not supported by the device
-            return False
-
-        if len(payload) < 2:
-            # no value
-            return None
-
-        if isinstance(payload[1], str):
-            return payload[1].split(",")
-
-        return payload[1]
-
-    def _parse_audio_information(self, audio_information_raw):
-        if values := self._parse_onkyo_payload(audio_information_raw):
-            info = {
-                "format": self._tuple_get(values, 1),
-                "input_frequency": self._tuple_get(values, 2),
-                "input_channels": self._tuple_get(values, 3),
-                "listening_mode": self._tuple_get(values, 4),
-                "output_channels": self._tuple_get(values, 5),
-                "output_frequency": self._tuple_get(values, 6),
+            message = cast(status.ChannelMuting, message)
+            self.data = {channel: getattr(message, channel) for channel in Channel}
+            self._desired = {
+                channel: desired
+                for channel, desired in self._desired.items()
+                if self.data[channel] is not desired
             }
-            return {ATTR_AUDIO_INFORMATION: info}
-        return {}
-
-    def _parse_video_information(self, video_information_raw):
-        if values := self._parse_onkyo_payload(video_information_raw):
-            info = {
-                "input_resolution": self._tuple_get(values, 1),
-                "input_color_schema": self._tuple_get(values, 2),
-                "input_color_depth": self._tuple_get(values, 3),
-                "output_resolution": self._tuple_get(values, 5),
-                "output_color_schema": self._tuple_get(values, 6),
-                "output_color_depth": self._tuple_get(values, 7),
-                "picture_mode": self._tuple_get(values, 8),
-            }
-            return {ATTR_VIDEO_INFORMATION: info}
-        return {}
-
-    def _tuple_get(self, tup, index, default=None) -> tuple:
-        """Return a tuple item at index or a default value if it doesn't exist."""
-        return (tup[index : index + 1] or [default])[0]
-
-    def _determine_zones(self, receiver) -> list[str]:
-        """Determine what zones are available for the receiver."""
-        out = []
-        try:
-            _LOGGER.debug("Checking for zone 2 capability")
-            response = receiver.raw("ZPWQSTN")
-            if response != "ZPWN/A":  # Zone 2 Available
-                out.append("zone2")
-            else:
-                _LOGGER.debug("Zone 2 not available")
-        except ValueError as error:
-            if str(error) != TIMEOUT_MESSAGE:
-                raise HomeAssistantError(error) from error
-            _LOGGER.debug("Zone 2 timed out, assuming no functionality")
-
-        try:
-            _LOGGER.debug("Checking for zone 3 capability")
-            response = receiver.raw("PW3QSTN")
-            if response != "PW3N/A":
-                out.append("zone3")
-            else:
-                _LOGGER.debug("Zone 3 not available")
-        except ValueError as error:
-            if str(error) != TIMEOUT_MESSAGE:
-                raise HomeAssistantError(error) from error
-            _LOGGER.debug("Zone 3 timed out, assuming no functionality")
-        except AssertionError:
-            _LOGGER.error("Zone 3 detection failed")
-
-        return out
+            self.async_set_updated_data(self.data)
