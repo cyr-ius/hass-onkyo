@@ -94,7 +94,6 @@ class OnkyoDevice(CoordinatorEntity, MediaPlayerEntity):
         """Initialize the Onkyo Receiver."""
         super().__init__(coordinator)
         self.coordinator = coordinator
-        self.receiver = coordinator.receiver
         receiver_id = coordinator.identifier
         self.zone = zone
         self._attr_name = zone
@@ -159,15 +158,8 @@ class OnkyoDevice(CoordinatorEntity, MediaPlayerEntity):
                 self.coordinator.send_command, command
             )
         except ValueError, OSError, AttributeError, AssertionError:
-            if self.receiver.command_socket:
-                self.receiver.command_socket = None
-                _LOGGER.debug("Resetting connection to %s", self.name)
-            else:
-                _LOGGER.info(
-                    "%s is disconnected. Attempting to reconnect (%s)",
-                    self.name,
-                    command,
-                )
+            # The coordinator closed the connection: the next command reopens it.
+            _LOGGER.info("Command %s failed for %s", command, self.name)
             return False
         _LOGGER.debug("Result for %s: %s", command, result)
         await self.coordinator.async_request_refresh()

@@ -15,11 +15,19 @@ lint = ["prek"]
 dev = [
   "onkyo-eiscp==1.2.7",
   "homeassistant",
+  "pytest-homeassistant",
   {include-group = "lint"},
 ]
 
 [tool.uv]
 package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+# Load it first: Home Assistant must be imported before the plugins that use httpx.
+addopts = "-p pytest_homeassistant"
+asyncio_mode = "auto"
 
 [tool.ruff]
 target-version = "py314"
