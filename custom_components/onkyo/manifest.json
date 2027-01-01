@@ -3,17 +3,50 @@
   "name": "Onkyo",
   "codeowners": ["@cyr-ius"],
   "config_flow": true,
-  "dependencies": ["persistent_notification"],
+  "dependencies": ["network"],
   "documentation": "https://github.com/cyr-ius/hass-onkyo",
-  "iot_class": "local_polling",
+  "integration_type": "device",
+  "iot_class": "local_push",
   "issue_tracker": "https://github.com/cyr-ius/hass-onkyo/issues",
-  "loggers": ["eiscp"],
-  "requirements": ["onkyo-eiscp==1.2.7"],
+  "loggers": ["aioonkyo"],
+  "requirements": ["aioonkyo>=0.4.0"],
   "ssdp": [
     {
-      "manufacturer": "Onkyo & Pioneer Corporation",
-      "deviceType": "urn:schemas-upnp-org:device:MediaRenderer:2"
+      "deviceType": "urn:schemas-upnp-org:device:MediaRenderer:1",
+      "manufacturer": "ONKYO"
+    },
+    {
+      "deviceType": "urn:schemas-upnp-org:device:MediaRenderer:2",
+      "manufacturer": "ONKYO"
+    },
+    {
+      "deviceType": "urn:schemas-upnp-org:device:MediaRenderer:3",
+      "manufacturer": "ONKYO"
+    },
+    {
+      "deviceType": "urn:schemas-upnp-org:device:MediaRenderer:1",
+      "manufacturer": "Onkyo & Pioneer Corporation"
+    },
+    {
+      "deviceType": "urn:schemas-upnp-org:device:MediaRenderer:2",
+      "manufacturer": "Onkyo & Pioneer Corporation"
+    },
+    {
+      "deviceType": "urn:schemas-upnp-org:device:MediaRenderer:3",
+      "manufacturer": "Onkyo & Pioneer Corporation"
+    },
+    {
+      "deviceType": "urn:schemas-upnp-org:device:MediaRenderer:1",
+      "manufacturer": "Pioneer"
+    },
+    {
+      "deviceType": "urn:schemas-upnp-org:device:MediaRenderer:2",
+      "manufacturer": "Pioneer"
+    },
+    {
+      "deviceType": "urn:schemas-upnp-org:device:MediaRenderer:3",
+      "manufacturer": "Pioneer"
     }
   ],
-  "version": "1.7.1"
+  "version": "2.0.0"
 }

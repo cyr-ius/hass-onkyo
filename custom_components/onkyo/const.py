@@ -1,36 +1,58 @@
-"""The onkyo constants."""
+"""Constants for the Onkyo integration."""
+
+from aioonkyo import HDMIOutputParam, InputSourceParam, ListeningModeParam, Zone
+from homeassistant.const import Platform
 
 DOMAIN = "onkyo"
 
-ATTR_AUDIO_INFORMATION = "audio_information"
-ATTR_HDMI_OUTPUT = "hdmi_output"
-ATTR_PRESET = "preset"
-ATTR_VIDEO_INFORMATION = "video_information"
-ATTR_VIDEO_OUT = "video_out"
-PLATFORMS = ["media_player"]
-CONF_MAX_VOLUME = "max_volume"
-CONF_RECEIVER_MAX_VOLUME = "receiver_max_volume"
-CONF_SOURCES = "sources"
-CONF_SOUNDS_MODE = "sounds_mode"
-DEFAULT_NAME = "Onkyo Receiver"
-DEFAULT_PLAYABLE_SOURCES = ("fm", "am", "tuner")
-DEFAULT_RECEIVER_MAX_VOLUME = 80
-SERVICE_SELECT_HDMI_OUTPUT = "select_hdmi_output"
-SUPPORTED_MAX_VOLUME = 100
-TIMEOUT_MESSAGE = "Timeout waiting for response."
-UNKNOWN_MODEL = "unknown-model"
-UNKNOWN_ID = "no-id"
-MAX_NAME_LENGTH = 64
-DEFAULT_SOURCES_SELECTED: list[str] = []
-DEFAULT_SOUNDS_MODE_SELECTED: list[str] = []
-ACCEPTED_VALUES = [
-    "no",
-    "analog",
-    "yes",
-    "out",
-    "out-sub",
-    "sub",
-    "hdbaset",
-    "both",
-    "up",
+PLATFORMS = [
+    Platform.MEDIA_PLAYER,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SWITCH,
 ]
+
+DEVICE_INTERVIEW_TIMEOUT = 5
+DEVICE_DISCOVERY_TIMEOUT = 5
+
+# The receiver answers "not available" to most queries while it starts.
+POWER_ON_QUERY_DELAY = 4
+
+# Number of volume steps of the receiver. Usual values: 50, 80, 100 and 200.
+OPTION_VOLUME_RESOLUTION = "volume_resolution"
+OPTION_VOLUME_RESOLUTION_DEFAULT = 80
+VOLUME_RESOLUTION_MAX = 200
+
+OPTION_MAX_VOLUME = "max_volume"
+OPTION_MAX_VOLUME_DEFAULT = 100.0
+
+OPTION_INPUT_SOURCES = "input_sources"
+OPTION_LISTENING_MODES = "listening_modes"
+
+InputSource = InputSourceParam
+ListeningMode = ListeningModeParam
+HDMIOutput = HDMIOutputParam
+
+ZONES = (Zone.MAIN, Zone.ZONE2, Zone.ZONE3, Zone.ZONE4)
+
+HDMI_OUTPUT_NAMES = {
+    HDMIOutput.ANALOG: "no,analog",
+    HDMIOutput.MAIN: "yes,out",
+    HDMIOutput.SUB: "out-sub,sub,hdbaset",
+    HDMIOutput.BOTH: "both,sub",
+    HDMIOutput.BOTH_MAIN: "both",
+    HDMIOutput.BOTH_SUB: "both",
+}
+
+# Codes of the values accepted by the select_hdmi_output service.
+HDMI_OUTPUT_CODES = {
+    "no": "00",
+    "analog": "00",
+    "yes": "01",
+    "out": "01",
+    "out-sub": "02",
+    "hdbaset": "02",
+    "sub": "03",
+    "both": "05",
+    "up": "UP",
+}

@@ -1,49 +1,203 @@
 {
-  "title": "Onkyo Receiver",
   "config": {
-    "step": {
-      "user": {
-        "title": "Connect to the Onkyo receiver",
-        "description": "Onkyo receiver",
-        "data": {
-          "host": "Hostname or IP Address",
-          "name": "Name",
-          "max_volume": "Maximum volume",
-          "receiver_max_volume": "Maximum volume receiver",
-          "sources": "Sources",
-          "sounds_mode": "Sounds mode"
-        }
-      },
-      "discovery_confirm": {
-        "title": "Discovered Onkyo receiver",
-        "description": "Do you want to add the Onkyo receiver {name} ({host})?"
-      }
-    },
-    "error": {
-      "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
-      "receiver_unknown": "Onkyo receiver unknown"
-    },
     "flow_title": "{name}",
     "abort": {
-      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
-      "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
-      "receiver_unknown": "Onkyo receiver unknown"
+      "already_configured": "Device is already configured",
+      "already_in_progress": "Configuration flow is already in progress",
+      "cannot_connect": "No receiver answered at this address",
+      "no_devices_found": "No new receiver found on the network",
+      "reconfigure_successful": "The address of the receiver was changed",
+      "unique_id_mismatch": "This address is the one of another receiver",
+      "unknown": "Unexpected error"
+    },
+    "error": {
+      "cannot_connect": "[%key:component::onkyo::config::abort::cannot_connect%]"
+    },
+    "step": {
+      "user": {
+        "menu_options": {
+          "eiscp_discovery": "Search the network",
+          "manual": "Enter the address"
+        }
+      },
+      "manual": {
+        "data": {
+          "host": "Host"
+        },
+        "data_description": {
+          "host": "Hostname or IP address of the receiver."
+        }
+      },
+      "eiscp_discovery": {
+        "data": {
+          "device": "Receiver"
+        },
+        "data_description": {
+          "device": "Receiver to configure."
+        }
+      },
+      "configure_receiver": {
+        "description": "Configure {name}",
+        "data": {
+          "volume_resolution": "Volume steps of the receiver",
+          "max_volume": "Maximum volume limit (%)",
+          "input_sources": "Sources",
+          "listening_modes": "Sound modes"
+        },
+        "data_description": {
+          "volume_resolution": "Volume value shown by the receiver at its maximum, usually 50, 80, 100 or 200.",
+          "max_volume": "Volume of the receiver when the volume is 100% in Home Assistant.",
+          "input_sources": "Sources shown in Home Assistant. They can be renamed in the options.",
+          "listening_modes": "Sound modes shown in Home Assistant. They can be renamed in the options."
+        }
+      }
     }
   },
   "options": {
+    "error": {
+      "invalid_names": "Each source and each sound mode needs its own name"
+    },
     "step": {
       "init": {
-        "title": "Options of receiver",
         "data": {
-          "max_volume": "Max volume",
-          "receiver_max_volume": "Receiver Max volume",
-          "sources": "Sources",
-          "sounds_mode": "Sounds mode"
+          "volume_resolution": "[%key:component::onkyo::config::step::configure_receiver::data::volume_resolution%]",
+          "max_volume": "[%key:component::onkyo::config::step::configure_receiver::data::max_volume%]",
+          "input_sources": "[%key:component::onkyo::config::step::configure_receiver::data::input_sources%]",
+          "listening_modes": "[%key:component::onkyo::config::step::configure_receiver::data::listening_modes%]"
+        },
+        "data_description": {
+          "volume_resolution": "[%key:component::onkyo::config::step::configure_receiver::data_description::volume_resolution%]",
+          "max_volume": "[%key:component::onkyo::config::step::configure_receiver::data_description::max_volume%]",
+          "input_sources": "Sources shown in Home Assistant. The next step lets you rename them.",
+          "listening_modes": "Sound modes shown in Home Assistant. The next step lets you rename them."
         }
       },
-      "custom_sources": {
-        "title": "Sources naming",
-        "description": "Rename sources to friendly name."
+      "names": {
+        "sections": {
+          "input_sources": {
+            "name": "Source names",
+            "description": "Name shown in Home Assistant for each source."
+          },
+          "listening_modes": {
+            "name": "Sound mode names",
+            "description": "Name shown in Home Assistant for each sound mode."
+          }
+        }
+      }
+    }
+  },
+  "entity": {
+    "media_player": {
+      "zone": {
+        "name": "Zone {zone}"
+      }
+    },
+    "number": {
+      "bass": {
+        "name": "Bass"
+      },
+      "treble": {
+        "name": "Treble"
+      },
+      "zone_bass": {
+        "name": "Zone {zone} bass"
+      },
+      "zone_treble": {
+        "name": "Zone {zone} treble"
+      },
+      "sleep": {
+        "name": "Sleep timer"
+      }
+    },
+    "select": {
+      "dimmer": {
+        "name": "Display brightness",
+        "state": {
+          "bright": "Bright",
+          "dim": "Dim",
+          "dark": "Dark",
+          "off": "Off",
+          "bright_led_off": "Bright, LED off"
+        }
+      }
+    },
+    "switch": {
+      "mute_front_left": {
+        "name": "Mute front left"
+      },
+      "mute_front_right": {
+        "name": "Mute front right"
+      },
+      "mute_center": {
+        "name": "Mute center"
+      },
+      "mute_surround_left": {
+        "name": "Mute surround left"
+      },
+      "mute_surround_right": {
+        "name": "Mute surround right"
+      },
+      "mute_surround_back_left": {
+        "name": "Mute surround back left"
+      },
+      "mute_surround_back_right": {
+        "name": "Mute surround back right"
+      },
+      "mute_subwoofer": {
+        "name": "Mute subwoofer"
+      },
+      "mute_height_1_left": {
+        "name": "Mute height 1 left"
+      },
+      "mute_height_1_right": {
+        "name": "Mute height 1 right"
+      },
+      "mute_height_2_left": {
+        "name": "Mute height 2 left"
+      },
+      "mute_height_2_right": {
+        "name": "Mute height 2 right"
+      },
+      "mute_subwoofer_2": {
+        "name": "Mute subwoofer 2"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Could not connect to the receiver at {host}."
+    },
+    "interview_error": {
+      "message": "Unexpected error while contacting the receiver at {host}."
+    },
+    "interview_timeout": {
+      "message": "The receiver at {host} did not answer."
+    },
+    "invalid_media": {
+      "message": "Only the \"radio\" type is supported, with a preset number between 0 and 40."
+    },
+    "invalid_sound_mode": {
+      "message": "Cannot select sound mode \"{invalid_sound_mode}\" for entity: {entity_id}."
+    },
+    "invalid_source": {
+      "message": "Cannot select source \"{invalid_source}\" for entity: {entity_id}."
+    },
+    "not_connected": {
+      "message": "The receiver is not connected."
+    },
+    "not_radio_source": {
+      "message": "Select a radio source before a preset."
+    }
+  },
+  "services": {
+    "select_hdmi_output": {
+      "name": "Select HDMI output",
+      "description": "Selects the HDMI output of the receiver.",
+      "fields": {
+        "hdmi_output": {
+          "name": "HDMI output",
+          "description": "Output to use; \"up\" selects the next one."
+        }
       }
     }
   }

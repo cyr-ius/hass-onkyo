@@ -1,0 +1,204 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "abort": {
+      "already_configured": "L'appareil est déjà configuré",
+      "already_in_progress": "La configuration est déjà en cours",
+      "cannot_connect": "Aucun ampli n'a répondu à cette adresse",
+      "no_devices_found": "Aucun nouvel ampli trouvé sur le réseau",
+      "reconfigure_successful": "L'adresse de l'ampli a été modifiée",
+      "unique_id_mismatch": "Cette adresse est celle d'un autre ampli",
+      "unknown": "Erreur inattendue"
+    },
+    "error": {
+      "cannot_connect": "Aucun ampli n'a répondu à cette adresse"
+    },
+    "step": {
+      "user": {
+        "menu_options": {
+          "eiscp_discovery": "Rechercher sur le réseau",
+          "manual": "Saisir l'adresse"
+        }
+      },
+      "manual": {
+        "data": {
+          "host": "Hôte"
+        },
+        "data_description": {
+          "host": "Nom d'hôte ou adresse IP de l'ampli."
+        }
+      },
+      "eiscp_discovery": {
+        "data": {
+          "device": "Ampli"
+        },
+        "data_description": {
+          "device": "Ampli à configurer."
+        }
+      },
+      "configure_receiver": {
+        "description": "Configurer {name}",
+        "data": {
+          "volume_resolution": "Nombre de pas de volume de l'ampli",
+          "max_volume": "Limite de volume maximal (%)",
+          "input_sources": "Sources",
+          "listening_modes": "Modes sonores"
+        },
+        "data_description": {
+          "volume_resolution": "Valeur affichée par l'ampli au volume maximal, en général 50, 80, 100 ou 200.",
+          "max_volume": "Volume de l'ampli quand le volume est à 100 % dans Home Assistant.",
+          "input_sources": "Sources affichées dans Home Assistant. Elles peuvent être renommées dans les options.",
+          "listening_modes": "Modes sonores affichés dans Home Assistant. Ils peuvent être renommés dans les options."
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "invalid_names": "Chaque source et chaque mode sonore doit avoir un nom différent"
+    },
+    "step": {
+      "init": {
+        "data": {
+          "volume_resolution": "Nombre de pas de volume de l'ampli",
+          "max_volume": "Limite de volume maximal (%)",
+          "input_sources": "Sources",
+          "listening_modes": "Modes sonores"
+        },
+        "data_description": {
+          "volume_resolution": "Valeur affichée par l'ampli au volume maximal, en général 50, 80, 100 ou 200.",
+          "max_volume": "Volume de l'ampli quand le volume est à 100 % dans Home Assistant.",
+          "input_sources": "Sources affichées dans Home Assistant. L'étape suivante permet de les renommer.",
+          "listening_modes": "Modes sonores affichés dans Home Assistant. L'étape suivante permet de les renommer."
+        }
+      },
+      "names": {
+        "sections": {
+          "input_sources": {
+            "name": "Noms des sources",
+            "description": "Nom affiché dans Home Assistant pour chaque source."
+          },
+          "listening_modes": {
+            "name": "Noms des modes sonores",
+            "description": "Nom affiché dans Home Assistant pour chaque mode sonore."
+          }
+        }
+      }
+    }
+  },
+  "entity": {
+    "media_player": {
+      "zone": {
+        "name": "Zone {zone}"
+      }
+    },
+    "number": {
+      "bass": {
+        "name": "Graves"
+      },
+      "treble": {
+        "name": "Aigus"
+      },
+      "zone_bass": {
+        "name": "Graves zone {zone}"
+      },
+      "zone_treble": {
+        "name": "Aigus zone {zone}"
+      },
+      "sleep": {
+        "name": "Minuterie de veille"
+      }
+    },
+    "select": {
+      "dimmer": {
+        "name": "Luminosité de l'afficheur",
+        "state": {
+          "bright": "Forte",
+          "dim": "Moyenne",
+          "dark": "Faible",
+          "off": "Éteint",
+          "bright_led_off": "Forte, LED éteinte"
+        }
+      }
+    },
+    "switch": {
+      "mute_front_left": {
+        "name": "Sourdine avant gauche"
+      },
+      "mute_front_right": {
+        "name": "Sourdine avant droite"
+      },
+      "mute_center": {
+        "name": "Sourdine centrale"
+      },
+      "mute_surround_left": {
+        "name": "Sourdine surround gauche"
+      },
+      "mute_surround_right": {
+        "name": "Sourdine surround droite"
+      },
+      "mute_surround_back_left": {
+        "name": "Sourdine surround arrière gauche"
+      },
+      "mute_surround_back_right": {
+        "name": "Sourdine surround arrière droite"
+      },
+      "mute_subwoofer": {
+        "name": "Sourdine caisson de basses"
+      },
+      "mute_height_1_left": {
+        "name": "Sourdine hauteur 1 gauche"
+      },
+      "mute_height_1_right": {
+        "name": "Sourdine hauteur 1 droite"
+      },
+      "mute_height_2_left": {
+        "name": "Sourdine hauteur 2 gauche"
+      },
+      "mute_height_2_right": {
+        "name": "Sourdine hauteur 2 droite"
+      },
+      "mute_subwoofer_2": {
+        "name": "Sourdine caisson de basses 2"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Connexion impossible à l'ampli {host}."
+    },
+    "interview_error": {
+      "message": "Erreur inattendue en contactant l'ampli {host}."
+    },
+    "interview_timeout": {
+      "message": "L'ampli {host} n'a pas répondu."
+    },
+    "invalid_media": {
+      "message": "Seul le type « radio » est accepté, avec un numéro de présélection entre 0 et 40."
+    },
+    "invalid_sound_mode": {
+      "message": "Impossible de choisir le mode sonore « {invalid_sound_mode} » pour l'entité {entity_id}."
+    },
+    "invalid_source": {
+      "message": "Impossible de choisir la source « {invalid_source} » pour l'entité {entity_id}."
+    },
+    "not_connected": {
+      "message": "L'ampli n'est pas connecté."
+    },
+    "not_radio_source": {
+      "message": "Choisissez une source radio avant une présélection."
+    }
+  },
+  "services": {
+    "select_hdmi_output": {
+      "name": "Choisir la sortie HDMI",
+      "description": "Choisit la sortie HDMI de l'ampli.",
+      "fields": {
+        "hdmi_output": {
+          "name": "Sortie HDMI",
+          "description": "Sortie à utiliser ; « up » passe à la suivante."
+        }
+      }
+    }
+  }
+}
